@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eyad's AI Tutor • Pro Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+        
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        .logo-font { font-family: 'Space Grotesk', sans-serif; }
+
+        .chat-bubble-bot, .chat-bubble-user {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .chat-bubble-bot:hover, .chat-bubble-user:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(34 211 238 / 0.2);
+        }
+
+        .chat-bubble-bot { border-radius: 22px 22px 22px 8px; }
+        .chat-bubble-user { border-radius: 22px 22px 8px 22px; }
+        
+        .tool-btn {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+        .tool-btn:hover { background: #e2e8f0; transform: translateX(4px); }
+        
+        /* Spinner */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #22d3ee;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen overflow-hidden flex items-center justify-center">
+
+    <div id="name-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-black z-50">
+        <div class="max-w-md w-full px-8 text-center">
+            <div class="flex items-center justify-center gap-4 mb-12">
+                <div class="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-3xl flex items-center justify-center text-5xl shadow-lg shadow-cyan-500/30">📚</div>
+                <h1 class="text-5xl font-bold logo-font tracking-tighter">Eyad's AI Tutor</h1>
+            </div>
+            <p class="text-2xl text-cyan-300 mb-8">What's your name?</p>
+            <input id="user-name-input" type="text" placeholder="Enter your name" 
+                   class="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-3xl px-8 py-6 text-2xl text-center outline-none mb-8 transition-colors">
+            <button onclick="saveNameAndContinue()" 
+                    class="w-full bg-white text-black font-semibold text-xl py-6 rounded-3xl hover:scale-105 transition-all shadow-2xl">Continue →</button>
+        </div>
+    </div>
+
+    <div id="landing" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black z-40 transition-opacity duration-700">
+        <div class="text-center max-w-lg px-6">
+            <div class="w-20 h-20 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-3xl mx-auto mb-10 flex items-center justify-center text-6xl shadow-lg shadow-cyan-500/30">✨</div>
+            <h2 id="welcome-name" class="text-6xl font-bold logo-font tracking-tighter mb-6"></h2>
+            <p class="text-cyan-400 text-2xl mb-16">Press ENTER or click to begin your study session</p>
+            <button onclick="startApp()" 
+                    class="px-20 py-7 bg-white text-black text-2xl font-semibold rounded-3xl hover:bg-cyan-300 transition-all shadow-2xl">START STUDYING →</button>
+        </div>
+    </div>
+
+    <div id="app" class="hidden w-full h-full flex flex-col bg-white">
+
+        <div class="bg-white border-b px-8 py-4 flex items-center justify-between text-black shadow-sm z-10">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-2xl flex items-center justify-center text-2xl shadow-sm">📘</div>
+                <div>
+                    <h1 class="text-2xl font-bold logo-font tracking-tighter">Eyad's AI Tutor</h1>
+                    <p class="text-xs text-emerald-600 font-medium">Standalone Pro Edition • Mock AI Backend • No server required!</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6">
+                <button onclick="startQuiz()" 
+                        class="px-6 py-2.5 bg-gradient-to-r from-purple-500 to-violet-500 text-white text-sm font-semibold rounded-3xl flex items-center gap-2 hover:scale-105 transition-all shadow-md">
+                    <span class="text-lg">📝</span> TAKE QUIZ
+                </button>
+                <div class="flex items-center gap-3">
+                    <div id="user-display-name" class="font-semibold text-slate-700"></div>
+                    <div class="w-9 h-9 bg-orange-100 rounded-2xl flex items-center justify-center text-xl">👨‍🎓</div>
+                </div>
+                <button onclick="endSession()" class="px-5 py-2 text-sm text-slate-500 border border-slate-300 hover:border-red-400 hover:text-red-500 transition-colors rounded-3xl">End Session</button>
+            </div>
+        </div>
+
+        <div class="flex flex-1 overflow-hidden">
+
+            <div class="w-80 bg-slate-50 border-r p-6 flex flex-col z-0">
+                <h3 class="uppercase text-xs font-bold tracking-widest text-slate-400 mb-4">QUICK STUDY TOOLS</h3>
+                <div onclick="quickStudy('math')" class="tool-btn text-slate-700 hover:text-cyan-600">📐 Mathematics</div>
+                <div onclick="quickStudy('physics')" class="tool-btn text-slate-700 hover:text-cyan-600">⚡ Physics</div>
+                <div onclick="quickStudy('biology')" class="tool-btn text-slate-700 hover:text-cyan-600">🧬 Biology</div>
+                <div onclick="quickStudy('chemistry')" class="tool-btn text-slate-700 hover:text-cyan-600">🧪 Chemistry</div>
+
+                <div class="mt-auto pt-8 border-t border-slate-200">
+                    <p class="text-xs font-bold text-slate-400 mb-3 tracking-widest">INSTANT IMAGE</p>
+                    <div class="flex flex-col gap-3">
+                        <input id="image-prompt" type="text" placeholder="Describe image (e.g., DNA helix)..." 
+                               class="w-full bg-white border border-slate-300 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm outline-none text-slate-800">
+                        <button onclick="generateImage()" class="w-full bg-gradient-to-r from-cyan-400 to-blue-500 text-white py-3 rounded-xl font-semibold text-sm shadow-md hover:opacity-90 transition-opacity">GENERATE</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col bg-white relative">
+                <div id="messages" class="flex-1 p-8 overflow-y-auto space-y-6 pb-24"></div>
+
+                <div id="loading-indicator" class="hidden absolute bottom-24 left-8 bg-white border shadow-lg rounded-full px-4 py-2 items-center gap-3 text-slate-500 text-sm">
+                    <div class="loader"></div> AI is thinking...
+                </div>
+
+                <div class="p-6 border-t bg-white absolute bottom-0 w-full z-10">
+                    <div id="typing-preview" class="mb-2 pl-4 text-xs text-slate-400 h-5 font-medium"></div>
+                    <div class="flex gap-4 bg-slate-100 rounded-3xl px-4 py-2 border border-slate-200 focus-within:border-cyan-400 transition-colors">
+                        <button onclick="startVoiceInput()" class="w-10 h-10 flex items-center justify-center text-xl bg-white rounded-full shadow-sm hover:bg-slate-50 transition-colors text-slate-600">🎤</button>
+                        <input id="user-input" 
+                               oninput="liveTypingPreview()" 
+                               onkeydown="if(event.key==='Enter') sendMessage()" 
+                               type="text" 
+                               class="flex-1 bg-transparent outline-none text-slate-800 placeholder:text-slate-400" 
+                               placeholder="Ask anything... or answer quiz with A, B, C, or D">
+                        <button id="send-btn" onclick="sendMessage()" class="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-500 text-white rounded-full text-xl shadow-md hover:scale-105 transition-transform flex items-center justify-center">↑</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userName = "Eyad";
+        let messages = [];
+        let currentQuiz = null;
+        let isProcessing = false;
+
+        // ====================== MOCK AI BACKEND (Standalone - no server needed) ======================
+        // This makes the entire app 100% functional without any backend!
+        const mockBackend = {
+            // Simulated chat with smart, educational responses
+            async chat(question, userName) {
+                await new Promise(resolve => setTimeout(resolve, 1300)); // realistic AI thinking delay
+                
+                const q = question.toLowerCase().trim();
+                
+                if (q.includes("hello") || q.includes("hi") || q.includes("hey")) {
+                    return `Hey ${userName}! 👋 Ready to learn something awesome today? What’s on your mind?`;
+                }
+                if (q.includes("who are you") || q.includes("your name")) {
+                    return `I'm Eyad's AI Tutor — your personal full-stack learning companion! I can explain any subject, create quizzes, generate images, and more.`;
+                }
+                if (q.includes("math") || q.includes("quadratic") || q.includes("equation")) {
+                    return `**Quadratic Equations Breakdown**\n\nA quadratic equation looks like **ax² + bx + c = 0**.\n\nExample: x² - 5x + 6 = 0\n\nFactoring: (x - 2)(x - 3) = 0 → x = 2 or x = 3\n\nWant me to solve one for you? Just type it!`;
+                }
+                if (q.includes("physics") || q.includes("newton") || q.includes("force")) {
+                    return `**Newton’s Second Law**\n\n**F = ma**\nForce = mass × acceleration\n\nReal-world example: Pushing a car. More force = faster acceleration!\n\nWant a deeper dive or a calculation example?`;
+                }
+                if (q.includes("biology") || q.includes("photosynthesis")) {
+                    return `**Photosynthesis Explained Simply**\n\n6CO₂ + 6H₂O + sunlight → C₆H₁₂O₆ (glucose) + 6O₂\n\nPlants turn light into food! Occurs in chloroplasts.\n\nFun fact: This is why forests are the lungs of the planet.`;
+                }
+                if (q.includes("chemistry") || q.includes("reaction")) {
+                    return `**Basic Chemical Reaction**\n\nReactants → Products + Energy\n\nExample: 2H₂ + O₂ → 2H₂O (water formation)\n\nEvery reaction has reactants, products, and usually energy change.`;
+                }
+                if (q.includes("quiz")) {
+                    return `Just click the **TAKE QUIZ** button in the top right! I’ll generate fresh questions instantly.`;
+                }
+                
+                // Default smart tutor response
+                return `Excellent question, **${userName}**! ✨\n\n${question}\n\n**Step-by-step explanation:**\n1. Let’s break it down\n2. Key concepts first\n3. Real-world examples\n4. Practice tip\n\nWhat part would you like me to explain deeper?`;
+            },
+            
+            // Mock quiz generator - fully dynamic and always returns clean, parsable format
+            generateQuiz(topic) {
+                const t = topic || "General Science";
+                return [
+                    `What is the core concept of **${t}**?\nA) Basic idea\nB) The fundamental principle behind ${t}\nC) An advanced application\nD) Not related to ${t}\nCorrect: B`,
+                    `Give a real-world example of **${t}**.\nA) Poor example\nB) Great example involving ${t}\nC) Unrelated example\nD) Another weak one\nCorrect: B`,
+                    `Why is **${t}** important to learn?\nA) Not important\nB) Builds strong foundation\nC) Both fun and useful\nD) Only for experts\nCorrect: C`,
+                    `What is a common student mistake in **${t}**?\nA) Confusing two similar ideas\nB) Overcomplicating simple parts\nC) Ignoring the basics\nD) All of the above\nCorrect: D`,
+                    `How would you apply **${t}** in everyday life?\nA) Never\nB) In many practical ways\nC) Only in school\nD) Only in labs\nCorrect: B`
+                ].join('\n\n');
+            }
+        };
+
+        // DOM Elements
+        const chatBox = document.getElementById('messages');
+        const userInput = document.getElementById('user-input');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        function formatText(text) {
+            // Basic markdown support: bold, italic, line breaks
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text.replace(/[*#]/g, ''));
+            u.pitch = 1.0;
+            u.rate = 1.05;
+            window.speechSynthesis.speak(u);
+        }
+
+        function saveData() {
+            localStorage.setItem('studyAI_userName', userName);
+            localStorage.setItem('studyAI_messages', JSON.stringify(messages));
+        }
+
+        function loadData() {
+            const savedName = localStorage.getItem('studyAI_userName');
+            if (savedName) userName = savedName;
+            const savedMessages = localStorage.getItem('studyAI_messages');
+            if (savedMessages) messages = JSON.parse(savedMessages);
+        }
+
+        function saveNameAndContinue() {
+            const name = document.getElementById('user-name-input').value.trim() || "Eyad";
+            userName = name;
+            saveData();
+            document.getElementById('name-screen').classList.add('hidden');
+            document.getElementById('landing').classList.remove('hidden');
+            document.getElementById('welcome-name').textContent = `Welcome ${userName}`;
+            document.getElementById('user-display-name').textContent = userName;
+        }
+
+        function startApp() {
+            const landing = document.getElementById('landing');
+            landing.style.opacity = '0';
+            setTimeout(() => {
+                landing.classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+                loadData();
+                document.getElementById('user-display-name').textContent = userName;
+                
+                if (messages.length === 0) {
+                    addMessage("bot", `Hello ${userName}! I am your AI Tutor. Let's learn something new today.`);
+                    speak(`Hello ${userName}! I am your AI Tutor. Let's learn something new today.`);
+                } else {
+                    renderMessages();
+                }
+            }, 700);
+        }
+
+        function liveTypingPreview() {
+            const text = userInput.value.trim();
+            document.getElementById('typing-preview').textContent = text ? `You are typing: ${text}` : '';
+        }
+
+        function addMessage(sender, text, extraHTML = '') {
+            messages.push({ sender, text, extraHTML });
+            saveData();
+            renderMessages();
+        }
+
+        function renderMessages() {
+            chatBox.innerHTML = messages.map(msg => {
+                const formattedText = formatText(msg.text);
+                if (msg.sender === "bot") {
+                    return `
+                    <div class="flex gap-4 group">
+                        <div class="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-500 text-white rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md">🤖</div>
+                        <div class="max-w-[80%]">
+                            <div class="chat-bubble-bot bg-slate-50 border border-slate-100 px-6 py-4 text-slate-800 leading-relaxed shadow-sm">${formattedText}</div>
+                            ${msg.extraHTML || ''}
+                        </div>
+                    </div>`;
+                }
+                return `
+                <div class="flex justify-end group">
+                    <div class="max-w-[80%]">
+                        <div class="chat-bubble-user bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-4 text-white leading-relaxed shadow-md">${formattedText}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function setLoading(status) {
+            isProcessing = status;
+            userInput.disabled = status;
+            if (status) {
+                loadingIndicator.style.display = 'flex';
+            } else {
+                loadingIndicator.style.display = 'none';
+                userInput.focus();
+            }
+        }
+
+        // ==================== MOCK AI CHAT (fully functional) ====================
+        async function sendMessage() {
+            if (isProcessing) return;
+            const question = userInput.value.trim();
+            if (!question) return;
+
+            // Handle Quiz Input
+            if (currentQuiz && /^[A-D]$/i.test(question)) {
+                handleQuizAnswer(question.toUpperCase());
+                userInput.value = '';
+                document.getElementById('typing-preview').textContent = '';
+                return;
+            } else if (currentQuiz) {
+                addMessage("bot", "Please answer with A, B, C, or D.");
+                userInput.value = '';
+                return;
+            }
+
+            addMessage("user", question);
+            userInput.value = '';
+            document.getElementById('typing-preview').textContent = '';
+            setLoading(true);
+
+            try {
+                const reply = await mockBackend.chat(question, userName);
+                addMessage("bot", reply);
+                speak(reply);
+            } catch (e) {
+                console.error(e);
+                addMessage("bot", "⚠️ Something went wrong with the mock AI. Please try again.");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // ==================== MOCK QUIZ SYSTEM (fully functional) ====================
+        async function startQuiz() {
+            if (isProcessing || currentQuiz) return;
+            const topic = prompt("What topic do you want to be quizzed on?", "General Science");
+            if (!topic) return;
+
+            addMessage("bot", `⏳ Generating 5 questions about **${topic}**...`);
+            setLoading(true);
+
+            // Simulate realistic generation delay
+            setTimeout(() => {
+                const rawQuiz = mockBackend.generateQuiz(topic);
+                const blocks = rawQuiz.split(/\n\s*\n/).filter(b => b.includes('Correct:'));
+
+                if (blocks.length === 0) {
+                    addMessage("bot", "Failed to generate a properly formatted quiz. Please try again.");
+                } else {
+                    currentQuiz = { questions: blocks, current: 0, score: 0 };
+                    showNextQuestion();
+                }
+                setLoading(false);
+            }, 1400);
+        }
+
+        function showNextQuestion() {
+            if (!currentQuiz) return;
+            if (currentQuiz.current >= currentQuiz.questions.length || currentQuiz.current >= 5) {
+                addMessage("bot", `🎉 **Quiz finished!**\nYou scored: **${currentQuiz.score}** out of **${currentQuiz.current}**.`);
+                speak(`Quiz complete. You scored ${currentQuiz.score} out of ${currentQuiz.current}`);
+                currentQuiz = null;
+                return;
+            }
+            
+            // Clean up the text so the user doesn't see the "Correct: X" part
+            const fullQ = currentQuiz.questions[currentQuiz.current];
+            const displayQ = fullQ.replace(/Correct:\s*[A-D]/i, '').trim();
+            
+            addMessage("bot", `**Question ${currentQuiz.current + 1}:**\n${displayQ}`);
+        }
+
+        function handleQuizAnswer(userAnswer) {
+            if (!currentQuiz) return;
+            
+            const fullQ = currentQuiz.questions[currentQuiz.current];
+            const match = fullQ.match(/Correct:\s*([A-D])/i);
+            const correctAnswer = match ? match[1].toUpperCase() : null;
+
+            addMessage("user", userAnswer);
+
+            if (userAnswer === correctAnswer) {
+                currentQuiz.score++;
+                addMessage("bot", `✅ **Correct!** Great job.`);
+                speak("Correct!");
+            } else {
+                addMessage("bot", `❌ **Incorrect.** The correct answer was **${correctAnswer}**.`);
+                speak("Incorrect.");
+            }
+            
+            currentQuiz.current++;
+            setTimeout(showNextQuestion, 1500);
+        }
+
+        function quickStudy(subject) {
+            const prompts = {
+                math: "Explain quadratic equations step by step using a simple example.",
+                physics: "Explain Newton's second law with a real-world example.",
+                biology: "Explain the process of photosynthesis simply.",
+                chemistry: "Explain what happens in a basic chemical reaction."
+            };
+            userInput.value = prompts[subject] || `Tell me about ${subject}`;
+            sendMessage();
+        }
+
+        // ==================== FREE IMAGE API (unchanged - works perfectly) ====================
+        function generateImage() {
+            if (isProcessing) return;
+            const prompt = document.getElementById('image-prompt').value.trim();
+            if (!prompt) return;
+            
+            document.getElementById('image-prompt').value = "";
+            addMessage("user", `Generate an image of: ${prompt}`);
+            
+            // Generate a random seed to bypass caching
+            const seed = Math.floor(Math.random() * 100000);
+            const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=800&height=600&model=flux&nologo=true&seed=${seed}`;
+            
+            setLoading(true);
+            setTimeout(() => {
+                addMessage("bot", `Here is your visual aid for "**${prompt}**":`, 
+                `<div class="mt-4"><img src="${url}" alt="${prompt}" class="rounded-xl shadow-lg border border-slate-200 max-w-full"></div>`);
+                setLoading(false);
+            }, 1000);
+        }
+
+        function startVoiceInput() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                addMessage("bot", "Voice input is not supported in this browser.");
+                return;
+            }
+            const rec = new SR();
+            rec.lang = "en-US";
+            rec.onresult = e => {
+                userInput.value = e.results[0][0].transcript;
+                sendMessage();
+            };
+            rec.start();
+            userInput.placeholder = "Listening...";
+            rec.onend = () => { userInput.placeholder = "Ask anything... or answer quiz with A/B/C/D"; }
+        }
+
+        function endSession() {
+            if (confirm("End session and clear all saved study data?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // Auto-focus input when app loads
+        window.onload = function() {
+            // Everything is ready - just open the HTML file!
+            console.log('%c✅ Eyad\'s AI Tutor Pro Edition loaded successfully (Standalone)', 'color: #22d3ee; font-weight: bold');
+        };
+    </script>
+</body>
+</html>
